@@ -1,4 +1,4 @@
-name: Build Divine Artifacts 4.1.0
+name: Build Divine Artifacts 4.1.1
 on: [push, workflow_dispatch]
 permissions:
   contents: read
@@ -15,14 +15,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [[ -f gradlew && -f build.gradle ]] && grep -q "4.1.0-alpha" build.gradle; then
+          if [[ -f gradlew && -f build.gradle ]] && grep -q "4.1.1-alpha" build.gradle; then
             project="$PWD"
-          elif [[ -f DivineArtifacts/gradlew && -f DivineArtifacts/build.gradle ]] && grep -q "4.1.0-alpha" DivineArtifacts/build.gradle; then
+          elif [[ -f DivineArtifacts/gradlew && -f DivineArtifacts/build.gradle ]] && grep -q "4.1.1-alpha" DivineArtifacts/build.gradle; then
             project="$PWD/DivineArtifacts"
           else
-            archive=$(find . -type f -iname 'DivineArtifacts*4.1.0*source*.zip' -print -quit)
+            archive=$(find . -type f -iname 'DivineArtifacts*4.1.1*source*.zip' -print -quit)
             if [[ -z "$archive" ]]; then
-              echo '::error::Divine Artifacts 4.1.0 source ZIP not found'
+              echo '::error::Divine Artifacts 4.1.1 source ZIP not found'
               exit 1
             fi
             mkdir -p "$RUNNER_TEMP/divine-source"
@@ -33,12 +33,12 @@ jobs:
           test -f gradlew
           test -f gradle/wrapper/gradle-wrapper.jar
           test -f build.gradle
-          grep -q "4.1.0-alpha" build.gradle
+          grep -q "4.1.1-alpha" build.gradle
           bash ./gradlew build --no-daemon --stacktrace
           mkdir -p "$GITHUB_WORKSPACE/dist"
-          cp build/libs/DivineArtifacts-neoforge-1.21.1-4.1.0-alpha.jar "$GITHUB_WORKSPACE/dist/"
+          cp build/libs/DivineArtifacts-neoforge-1.21.1-4.1.1-alpha.jar "$GITHUB_WORKSPACE/dist/"
       - uses: actions/upload-artifact@v6
         with:
-          name: DivineArtifacts-4.1.0-JAR
+          name: DivineArtifacts-4.1.1-JAR
           path: dist/*.jar
           if-no-files-found: error

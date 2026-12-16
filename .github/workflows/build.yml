@@ -94,3 +94,59 @@ jobs:
           test -f gradlew
           test -f gradle/wrapper/gradle-wrapper.jar
           test -f build.gradle
+          grep -q "5.3.18.1-alpha" build.gradle
+          grep -q "cloth-config-neoforge:15.0.140:neoforge" build.gradle
+          test -f src/main/java/dev/nexus/mixin/PortalDimensionsClientMixin.java
+          javac -d "$RUNNER_TEMP/nexus-return-check" src/main/java/dev/nexus/ReturnSearch.java checks/NexusReturnSearchCheck.java
+          java -cp "$RUNNER_TEMP/nexus-return-check" dev.nexus.NexusReturnSearchCheck
+          javac -d "$RUNNER_TEMP/nexus-ritual-check" src/main/java/dev/nexus/GatewayRitualMath.java checks/NexusGatewayRitualCheck.java
+          java -cp "$RUNNER_TEMP/nexus-ritual-check" dev.nexus.NexusGatewayRitualCheck
+          javac -d "$RUNNER_TEMP/da5310-check" src/main/java/dev/nexus/CoordinateMath.java src/main/java/dev/chronos/ReversalVisualMath.java src/main/java/dev/absolute/SpellCatalog.java src/main/java/dev/absolute/WheelMath.java checks/CoordinateCheck.java checks/ChronosCollapseCheck.java checks/ReversalVisualCheck.java checks/SpellWheelCheck.java
+          java -cp "$RUNNER_TEMP/da5310-check" dev.nexus.CoordinateCheck
+          java -cp "$RUNNER_TEMP/da5310-check" dev.chronos.ChronosCollapseCheck
+          java -cp "$RUNNER_TEMP/da5310-check" dev.chronos.ReversalVisualCheck
+          java -cp "$RUNNER_TEMP/da5310-check" SpellWheelCheck
+          javac -d "$RUNNER_TEMP/personal-defense-check" src/main/java/dev/absolute/PersonalDefenseMath.java src/main/java/dev/absolute/SpellCatalog.java src/main/java/dev/absolute/WheelMath.java src/main/java/dev/anima/MiningMath.java checks/PersonalDefenseCheck.java
+          java -cp "$RUNNER_TEMP/personal-defense-check" PersonalDefenseCheck
+          javac -d "$RUNNER_TEMP/creator-check" src/main/java/dev/minima/CreatorMath.java checks/CreatorMathCheck.java
+          java -cp "$RUNNER_TEMP/creator-check" dev.minima.CreatorMathCheck
+          javac -d "$RUNNER_TEMP/globe-preview-check" src/main/java/dev/aquarium/GlobePreviewMath.java checks/GlobePreviewCheck.java checks/GlobeDetailCheck.java
+          java -cp "$RUNNER_TEMP/globe-preview-check" dev.aquarium.GlobePreviewCheck
+          java -cp "$RUNNER_TEMP/globe-preview-check" dev.aquarium.GlobeDetailCheck
+          javac -d "$RUNNER_TEMP/creator-v4-check" src/main/java/dev/minima/CreatorMath.java src/main/java/dev/absolute/SpellCatalog.java src/main/java/dev/absolute/WheelMath.java checks/CreatorV4Check.java checks/CreatorV5Check.java
+          java -cp "$RUNNER_TEMP/creator-v4-check" CreatorV4Check
+          java -cp "$RUNNER_TEMP/creator-v4-check" CreatorV5Check
+          javac -d "$RUNNER_TEMP/creator-v6-check" src/main/java/dev/minima/CreatorRestoreMath.java src/main/java/dev/aquarium/GlobePreviewMath.java checks/CreatorRestoreExitCheck.java checks/GlobeFaithfulCheck.java
+          java -cp "$RUNNER_TEMP/creator-v6-check" CreatorRestoreExitCheck
+          java -cp "$RUNNER_TEMP/creator-v6-check" dev.aquarium.GlobeFaithfulCheck
+          javac -d "$RUNNER_TEMP/creator-v7-check" src/main/java/dev/minima/CreatorMath.java src/main/java/dev/minima/CreatorV7Math.java checks/CreatorV7Check.java
+          java -cp "$RUNNER_TEMP/creator-v7-check" CreatorV7Check
+          javac -d "$RUNNER_TEMP/creator-v8-check" src/main/java/dev/minima/CreatorSize.java src/main/java/dev/minima/CreatorRestoreMath.java src/main/java/dev/minima/CreatorRestoreFx.java src/main/java/dev/aquarium/GlobeWidePreview.java checks/CreatorV8Check.java
+          java -cp "$RUNNER_TEMP/creator-v8-check" CreatorV8Check
+          javac -d "$RUNNER_TEMP/creator-v9-check" src/main/java/dev/minima/CreatorMath.java src/main/java/dev/minima/CreatorCaptureTiming.java src/main/java/dev/minima/CreatorRestoreFx.java src/main/java/dev/absolute/SpellCatalog.java src/main/java/dev/absolute/WheelMath.java checks/CreatorV9Check.java
+          java -cp "$RUNNER_TEMP/creator-v9-check" CreatorV9Check
+          test -f src/main/resources/assets/minima/blockstates/world_globe_block.json
+          test -f src/main/resources/data/aquarium/dimension/globe.json
+          javac -d "$RUNNER_TEMP/plague-check" src/main/java/dev/anima/PlagueMath.java checks/PlagueCheck.java
+          java -cp "$RUNNER_TEMP/plague-check" dev.anima.PlagueCheck
+          javac -d "$RUNNER_TEMP/restoration-check" src/main/java/dev/absolute/RestorationMath.java src/main/java/dev/absolute/SpellCatalog.java src/main/java/dev/absolute/WheelMath.java src/main/java/dev/absolute/QuickSlotMath.java checks/RestorationCheck.java
+          java -cp "$RUNNER_TEMP/restoration-check" RestorationCheck
+          javac -d "$RUNNER_TEMP/altar-check" src/main/java/dev/absolute/RitualAltarMath.java src/main/java/dev/absolute/SpellCatalog.java src/main/java/dev/absolute/WheelMath.java checks/RitualAltarCheck.java
+          java -cp "$RUNNER_TEMP/altar-check" RitualAltarCheck
+          javac -d "$RUNNER_TEMP/mimic-body-hotfix" src/main/java/dev/absolute/MimicMotionMath.java src/main/java/dev/absolute/WheelMath.java src/main/java/dev/absolute/SpellCatalog.java checks/MimicAndBodyHotfixCheck.java
+          java -cp "$RUNNER_TEMP/mimic-body-hotfix" MimicAndBodyHotfixCheck
+          bash ./gradlew build --no-daemon --console=plain 2>&1 | tee "$RUNNER_TEMP/divine-build.log"
+          python3 checks/verify-portal-packaging.py build/libs/DivineArtifacts-neoforge-1.21.1-5.3.18.1-alpha.jar
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          cp build/libs/DivineArtifacts-neoforge-1.21.1-5.3.18.1-alpha.jar "$GITHUB_WORKSPACE/dist/"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: DivineArtifacts-5.3.18.1-build-log
+          path: ${{ runner.temp }}/divine-build.log
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v6
+        with:
+          name: DivineArtifacts-5.3.18.1-JAR
+          path: dist/*.jar
+          if-no-files-found: error

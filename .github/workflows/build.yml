@@ -1,4 +1,4 @@
-name: Build Divine Artifacts 5.3.19.5 VILTRUMITE IMPACT & WHEEL HOTFIX
+name: Build Divine Artifacts 5.3.19.6 VILTRUMITE COMPILE HOTFIX
 on: [push, workflow_dispatch]
 permissions:
   contents: read
@@ -17,9 +17,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [[ -f ETERNAL-UNIVERSES-5.3.12.md && -f gradlew && -f build.gradle && -f src/main/java/dev/anima/SoulNexusEntity.java ]] && grep -q "MODE_AIR_CHARGE" src/main/java/dev/oblivion/ApocalypseMath.java && grep -q "5.3.19.5-alpha" build.gradle && [[ -f src/main/java/dev/nexus/GatewayRitualMath.java ]]; then
+          if [[ -f ETERNAL-UNIVERSES-5.3.12.md && -f gradlew && -f build.gradle && -f src/main/java/dev/anima/SoulNexusEntity.java ]] && grep -q "MODE_AIR_CHARGE" src/main/java/dev/oblivion/ApocalypseMath.java && grep -q "5.3.19.6-alpha" build.gradle && [[ -f src/main/java/dev/nexus/GatewayRitualMath.java ]]; then
             project="$PWD"
-          elif [[ -f DivineArtifacts/ETERNAL-UNIVERSES-5.3.12.md && -f DivineArtifacts/gradlew && -f DivineArtifacts/build.gradle && -f DivineArtifacts/src/main/java/dev/anima/SoulNexusEntity.java ]] && grep -q "MODE_AIR_CHARGE" DivineArtifacts/src/main/java/dev/oblivion/ApocalypseMath.java && grep -q "5.3.19.5-alpha" DivineArtifacts/build.gradle && [[ -f DivineArtifacts/src/main/java/dev/nexus/GatewayRitualMath.java ]]; then
+          elif [[ -f DivineArtifacts/ETERNAL-UNIVERSES-5.3.12.md && -f DivineArtifacts/gradlew && -f DivineArtifacts/build.gradle && -f DivineArtifacts/src/main/java/dev/anima/SoulNexusEntity.java ]] && grep -q "MODE_AIR_CHARGE" DivineArtifacts/src/main/java/dev/oblivion/ApocalypseMath.java && grep -q "5.3.19.6-alpha" DivineArtifacts/build.gradle && [[ -f DivineArtifacts/src/main/java/dev/nexus/GatewayRitualMath.java ]]; then
             project="$PWD/DivineArtifacts"
           else
             archive=""
@@ -32,9 +32,9 @@ jobs:
               if head -c 128 "$candidate" | grep -aq '^version https://git-lfs.github.com/spec/v1'; then
                 echo '::warning::Git LFS pointer detected; fetch the actual archive.'
               fi
-            done < <(find . -type f \( -iname 'DivineArtifacts-5.3.19.5-alpha-source.zip' \) -print0)
+            done < <(find . -type f \( -iname 'DivineArtifacts-5.3.19.6-alpha-source.zip' \) -print0)
             if [[ -z "$archive" ]]; then
-              echo '::error::No valid Divine Artifacts 5.3.19.5 VILTRUMITE IMPACT & WHEEL HOTFIX source ZIP found. Upload the complete source archive.'
+              echo '::error::No valid Divine Artifacts 5.3.19.6 VILTRUMITE COMPILE HOTFIX source ZIP found. Upload the complete source archive.'
               exit 1
             fi
             echo "Using source archive: $archive"
@@ -94,7 +94,7 @@ jobs:
           test -f gradlew
           test -f gradle/wrapper/gradle-wrapper.jar
           test -f build.gradle
-          grep -q "5.3.19.5-alpha" build.gradle
+          grep -q "5.3.19.6-alpha" build.gradle
           grep -q "cloth-config-neoforge:15.0.140:neoforge" build.gradle
           test -f src/main/java/dev/nexus/mixin/PortalDimensionsClientMixin.java
           javac -d "$RUNNER_TEMP/nexus-return-check" src/main/java/dev/nexus/ReturnSearch.java checks/NexusReturnSearchCheck.java
@@ -141,18 +141,18 @@ jobs:
           javac -d "$RUNNER_TEMP/clone-zone-wheel" src/main/java/dev/arcaneprison/CloneZoneMath.java src/main/java/dev/absolute/SpellCatalog.java src/main/java/dev/absolute/WheelMath.java src/main/java/dev/absolute/QuickSlotMath.java checks/CloneZoneWheelCheck.java
           java -cp "$RUNNER_TEMP/clone-zone-wheel" CloneZoneWheelCheck
           bash ./gradlew build --no-daemon --console=plain 2>&1 | tee "$RUNNER_TEMP/divine-build.log"
-          python3 checks/verify-portal-packaging.py build/libs/DivineArtifacts-neoforge-1.21.1-5.3.19.5-alpha.jar
-          python3 checks/verify-rts-icons.py build/libs/DivineArtifacts-neoforge-1.21.1-5.3.19.5-alpha.jar
+          python3 checks/verify-portal-packaging.py build/libs/DivineArtifacts-neoforge-1.21.1-5.3.19.6-alpha.jar
+          python3 checks/verify-rts-icons.py build/libs/DivineArtifacts-neoforge-1.21.1-5.3.19.6-alpha.jar
           mkdir -p "$GITHUB_WORKSPACE/dist"
-          cp build/libs/DivineArtifacts-neoforge-1.21.1-5.3.19.5-alpha.jar "$GITHUB_WORKSPACE/dist/"
+          cp build/libs/DivineArtifacts-neoforge-1.21.1-5.3.19.6-alpha.jar "$GITHUB_WORKSPACE/dist/"
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: DivineArtifacts-5.3.19.5-build-log
+          name: DivineArtifacts-5.3.19.6-build-log
           path: ${{ runner.temp }}/divine-build.log
           if-no-files-found: warn
       - uses: actions/upload-artifact@v6
         with:
-          name: DivineArtifacts-5.3.19.5-JAR
+          name: DivineArtifacts-5.3.19.6-JAR
           path: dist/*.jar
           if-no-files-found: error

@@ -1,0 +1,190 @@
+name: Build Divine Artifacts 5.3.21.2 Creation & Stability
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          lfs: true
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Find source and build
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -f ETERNAL-UNIVERSES-5.3.12.md && -f gradlew && -f build.gradle && -f src/main/java/dev/anima/SoulNexusEntity.java ]] && grep -q "MODE_AIR_CHARGE" src/main/java/dev/oblivion/ApocalypseMath.java && grep -q "5.3.21.2-creation-stability-alpha" build.gradle && [[ -f src/main/java/dev/nexus/OriginChunkGenerator.java ]]; then
+            project="$PWD"
+          elif [[ -f DivineArtifacts/ETERNAL-UNIVERSES-5.3.12.md && -f DivineArtifacts/gradlew && -f DivineArtifacts/build.gradle && -f DivineArtifacts/src/main/java/dev/anima/SoulNexusEntity.java ]] && grep -q "MODE_AIR_CHARGE" DivineArtifacts/src/main/java/dev/oblivion/ApocalypseMath.java && grep -q "5.3.21.2-creation-stability-alpha" DivineArtifacts/build.gradle && [[ -f DivineArtifacts/src/main/java/dev/nexus/OriginChunkGenerator.java ]]; then
+            project="$PWD/DivineArtifacts"
+          else
+            archive=""
+            while IFS= read -r -d '' candidate; do
+              if unzip -tq "$candidate" >/dev/null 2>&1; then
+                archive="$candidate"
+                break
+              fi
+              echo "::warning::Invalid ZIP: $candidate"
+              if head -c 128 "$candidate" | grep -aq '^version https://git-lfs.github.com/spec/v1'; then
+                echo '::warning::Git LFS pointer detected; fetch the actual archive.'
+              fi
+            done < <(find . -type f \( -iname 'DivineArtifacts-5.3.21.2-creation-stability-alpha-source.zip' \) -print0)
+            if [[ -z "$archive" ]]; then
+              echo '::error::No valid Divine Artifacts 5.3.21.2 Creation & Stability source ZIP found. Upload the complete source archive.'
+              exit 1
+            fi
+            echo "Using source archive: $archive"
+            mkdir -p "$RUNNER_TEMP/divine-source"
+            unzip -q "$archive" -d "$RUNNER_TEMP/divine-source"
+            project="$RUNNER_TEMP/divine-source/DivineArtifacts"
+          fi
+          cd "$project"
+          test -f ETERNAL-UNIVERSES-5.3.12.md
+          javac -d "$RUNNER_TEMP/mining-check" src/main/java/dev/anima/MiningMath.java src/main/java/dev/anima/EnergyMath.java checks/DivineMiningCheck.java
+          java -cp "$RUNNER_TEMP/mining-check" dev.anima.DivineMiningCheck
+          python3 checks/check-shadow-screen-backgrounds.py
+          python3 checks/check-commandless-access.py
+          javac -d "$RUNNER_TEMP/refinement-check" src/main/java/dev/minima/TerrainBlendMath.java src/main/java/dev/absolute/SpellCatalog.java src/main/java/dev/absolute/WheelMath.java src/main/java/dev/anima/EnergyMath.java checks/RefinementCheck.java
+          java -cp "$RUNNER_TEMP/refinement-check" RefinementCheck
+          javac -d "$RUNNER_TEMP/adaptive-embedding-check" src/main/java/dev/minima/TerrainBlendMath.java checks/AdaptiveEmbeddingCheck.java
+          java -cp "$RUNNER_TEMP/adaptive-embedding-check" AdaptiveEmbeddingCheck
+          javac -d "$RUNNER_TEMP/shadow-expedition-check" src/main/java/dev/shadow/ShadowMath.java src/main/java/dev/arcaneprison/ExpeditionMath.java src/main/java/dev/absolute/SpellCatalog.java src/main/java/dev/absolute/WheelMath.java checks/ShadowExpeditionCheck.java
+          java -cp "$RUNNER_TEMP/shadow-expedition-check" ShadowExpeditionCheck
+          javac -d "$RUNNER_TEMP/world-collector-check" src/main/java/dev/arcaneprison/WorldCollectorMath.java src/main/java/dev/arcaneprison/ExpeditionMath.java src/main/java/dev/minima/CreatorSize.java checks/WorldCollectorCheck.java
+          java -cp "$RUNNER_TEMP/world-collector-check" WorldCollectorCheck
+          javac -d "$RUNNER_TEMP/energy-check" src/main/java/dev/anima/EnergyMath.java src/main/java/dev/anima/AegisMath.java checks/AegisCombatCheck.java checks/EnergyCheck.java checks/EternalSoulCheck.java checks/PowerRoutingCheck.java
+          java -cp "$RUNNER_TEMP/energy-check" dev.anima.AegisCombatCheck
+          javac -d "$RUNNER_TEMP/ritual-hotfix-check" src/main/java/dev/anima/EnergyMath.java src/main/java/dev/anima/RitualHotfixMath.java checks/RitualHotfixCheck.java
+          java -cp "$RUNNER_TEMP/ritual-hotfix-check" RitualHotfixCheck
+          java -cp "$RUNNER_TEMP/energy-check" dev.anima.EnergyCheck
+          java -cp "$RUNNER_TEMP/energy-check" dev.anima.EternalSoulCheck
+          java -cp "$RUNNER_TEMP/energy-check" dev.anima.PowerRoutingCheck
+          javac -d "$RUNNER_TEMP/globe-transfer-check" src/main/java/dev/minima/GlobeStore.java src/main/java/dev/minima/GlobePlacement.java checks/GlobeTransferCheck.java
+          java -cp "$RUNNER_TEMP/globe-transfer-check" dev.minima.GlobeTransferCheck
+          javac -d "$RUNNER_TEMP/hand-selection-check" src/main/java/dev/anima/HandFilter.java src/main/java/dev/anima/HandBookmarks.java checks/HandSelectionCheck.java
+          java -cp "$RUNNER_TEMP/hand-selection-check" dev.anima.HandSelectionCheck
+          javac -d "$RUNNER_TEMP/hand-check" src/main/java/dev/anima/HandMath.java src/main/java/dev/anima/SoulNexusMath.java checks/HandCheck.java
+          java -cp "$RUNNER_TEMP/hand-check" dev.anima.HandCheck
+          javac -d "$RUNNER_TEMP/extractor-check" src/main/java/dev/anima/ExtractorMath.java checks/SoulExtractorCheck.java
+          java -cp "$RUNNER_TEMP/extractor-check" SoulExtractorCheck
+          javac -d "$RUNNER_TEMP/creator-surface-check" src/main/java/dev/minima/CreatorSize.java checks/CreatorSurfaceCheck.java
+          java -cp "$RUNNER_TEMP/creator-surface-check" dev.minima.CreatorSurfaceCheck
+          javac -d "$RUNNER_TEMP/imperial-check" src/main/java/dev/arcaneprison/rts/ImperialMath.java checks/ImperialCheck.java
+          java -cp "$RUNNER_TEMP/imperial-check" ImperialCheck
+          javac -d "$RUNNER_TEMP/imperial-route-check" src/main/java/dev/arcaneprison/rts/ImperialRouteMath.java checks/ImperialRouteCheck.java
+          java -cp "$RUNNER_TEMP/imperial-route-check" ImperialRouteCheck
+          javac -d "$RUNNER_TEMP/imperial-void-check" src/main/java/dev/arcaneprison/rts/ImperialMath.java src/main/java/dev/arcaneprison/rts/ImperialVoidMath.java checks/ImperialVoidCheck.java
+          java -cp "$RUNNER_TEMP/imperial-void-check" ImperialVoidCheck
+          javac -d "$RUNNER_TEMP/imperial-project-check" src/main/java/dev/arcaneprison/rts/ImperialMath.java src/main/java/dev/arcaneprison/rts/ImperialProjectMath.java checks/ImperialProjectCheck.java
+          java -cp "$RUNNER_TEMP/imperial-project-check" ImperialProjectCheck
+          javac -d "$RUNNER_TEMP/imperial-architect-check" src/main/java/dev/arcaneprison/rts/ImperialMath.java src/main/java/dev/arcaneprison/rts/ImperialArchitectMath.java checks/ImperialArchitectCheck.java
+          java -cp "$RUNNER_TEMP/imperial-architect-check" ImperialArchitectCheck
+          javac -d "$RUNNER_TEMP/eternal-check" src/main/java/dev/nexus/OriginWorldDesign.java src/main/java/dev/nexus/OriginWorldFeatures.java src/main/java/dev/nexus/NativeWorldSpec.java src/main/java/dev/nexus/NativeWorldTrash.java src/main/java/dev/nexus/EternalStore.java checks/EternalStoreCheck.java
+          java -cp "$RUNNER_TEMP/eternal-check" dev.nexus.EternalStoreCheck
+          javac -d "$RUNNER_TEMP/creator-aim-check" src/main/java/dev/minima/CreatorRestoreFx.java checks/CreatorAimCheck.java
+          java -cp "$RUNNER_TEMP/creator-aim-check" CreatorAimCheck
+          if grep -R -nF "ChunkPos.toLong(" src/main/java; then
+            echo "::error::Outdated ChunkPos API calls found"
+            exit 1
+          fi
+          test -f gradlew
+          test -f gradle/wrapper/gradle-wrapper.jar
+          test -f build.gradle
+          grep -q "5.3.21.2-creation-stability-alpha" build.gradle
+          grep -q "cloth-config-neoforge:15.0.140:neoforge" build.gradle
+          test -f src/main/java/dev/nexus/mixin/PortalDimensionsClientMixin.java
+          javac -d "$RUNNER_TEMP/nexus-return-check" src/main/java/dev/nexus/ReturnSearch.java checks/NexusReturnSearchCheck.java
+          java -cp "$RUNNER_TEMP/nexus-return-check" dev.nexus.NexusReturnSearchCheck
+          javac -d "$RUNNER_TEMP/nexus-ritual-check" src/main/java/dev/nexus/GatewayRitualMath.java checks/NexusGatewayRitualCheck.java
+          java -cp "$RUNNER_TEMP/nexus-ritual-check" dev.nexus.NexusGatewayRitualCheck
+          javac -d "$RUNNER_TEMP/da5310-check" src/main/java/dev/nexus/CoordinateMath.java src/main/java/dev/chronos/ReversalVisualMath.java src/main/java/dev/absolute/SpellCatalog.java src/main/java/dev/absolute/WheelMath.java checks/CoordinateCheck.java checks/ChronosCollapseCheck.java checks/ReversalVisualCheck.java checks/SpellWheelCheck.java
+          java -cp "$RUNNER_TEMP/da5310-check" dev.nexus.CoordinateCheck
+          java -cp "$RUNNER_TEMP/da5310-check" dev.chronos.ChronosCollapseCheck
+          java -cp "$RUNNER_TEMP/da5310-check" dev.chronos.ReversalVisualCheck
+          java -cp "$RUNNER_TEMP/da5310-check" SpellWheelCheck
+          javac -d "$RUNNER_TEMP/personal-defense-check" src/main/java/dev/absolute/PersonalDefenseMath.java src/main/java/dev/absolute/SpellCatalog.java src/main/java/dev/absolute/WheelMath.java src/main/java/dev/anima/MiningMath.java checks/PersonalDefenseCheck.java
+          java -cp "$RUNNER_TEMP/personal-defense-check" PersonalDefenseCheck
+          javac -d "$RUNNER_TEMP/creator-check" src/main/java/dev/minima/CreatorMath.java checks/CreatorMathCheck.java
+          java -cp "$RUNNER_TEMP/creator-check" dev.minima.CreatorMathCheck
+          javac -d "$RUNNER_TEMP/globe-preview-check" src/main/java/dev/aquarium/GlobePreviewMath.java checks/GlobePreviewCheck.java checks/GlobeDetailCheck.java
+          java -cp "$RUNNER_TEMP/globe-preview-check" dev.aquarium.GlobePreviewCheck
+          java -cp "$RUNNER_TEMP/globe-preview-check" dev.aquarium.GlobeDetailCheck
+          javac -d "$RUNNER_TEMP/creator-v4-check" src/main/java/dev/minima/CreatorMath.java src/main/java/dev/absolute/SpellCatalog.java src/main/java/dev/absolute/WheelMath.java checks/CreatorV4Check.java checks/CreatorV5Check.java
+          java -cp "$RUNNER_TEMP/creator-v4-check" CreatorV4Check
+          java -cp "$RUNNER_TEMP/creator-v4-check" CreatorV5Check
+          javac -d "$RUNNER_TEMP/creator-v6-check" src/main/java/dev/minima/CreatorRestoreMath.java src/main/java/dev/aquarium/GlobePreviewMath.java checks/CreatorRestoreExitCheck.java checks/GlobeFaithfulCheck.java
+          java -cp "$RUNNER_TEMP/creator-v6-check" CreatorRestoreExitCheck
+          java -cp "$RUNNER_TEMP/creator-v6-check" dev.aquarium.GlobeFaithfulCheck
+          javac -d "$RUNNER_TEMP/creator-v7-check" src/main/java/dev/minima/CreatorMath.java src/main/java/dev/minima/CreatorV7Math.java checks/CreatorV7Check.java
+          java -cp "$RUNNER_TEMP/creator-v7-check" CreatorV7Check
+          javac -d "$RUNNER_TEMP/creator-v8-check" src/main/java/dev/minima/CreatorSize.java src/main/java/dev/minima/CreatorRestoreMath.java src/main/java/dev/minima/CreatorRestoreFx.java src/main/java/dev/aquarium/GlobeWidePreview.java checks/CreatorV8Check.java
+          java -cp "$RUNNER_TEMP/creator-v8-check" CreatorV8Check
+          javac -d "$RUNNER_TEMP/creator-v9-check" src/main/java/dev/minima/CreatorMath.java src/main/java/dev/minima/CreatorCaptureTiming.java src/main/java/dev/minima/CreatorRestoreFx.java src/main/java/dev/absolute/SpellCatalog.java src/main/java/dev/absolute/WheelMath.java checks/CreatorV9Check.java
+          java -cp "$RUNNER_TEMP/creator-v9-check" CreatorV9Check
+          test -f src/main/resources/assets/minima/blockstates/world_globe_block.json
+          test -f src/main/resources/data/aquarium/dimension/globe.json
+          javac -d "$RUNNER_TEMP/plague-check" src/main/java/dev/anima/PlagueMath.java checks/PlagueCheck.java
+          java -cp "$RUNNER_TEMP/plague-check" dev.anima.PlagueCheck
+          javac -d "$RUNNER_TEMP/restoration-check" src/main/java/dev/absolute/RestorationMath.java src/main/java/dev/absolute/SpellCatalog.java src/main/java/dev/absolute/WheelMath.java src/main/java/dev/absolute/QuickSlotMath.java checks/RestorationCheck.java
+          java -cp "$RUNNER_TEMP/restoration-check" RestorationCheck
+          javac -d "$RUNNER_TEMP/altar-check" src/main/java/dev/absolute/RitualAltarMath.java src/main/java/dev/absolute/SpellCatalog.java src/main/java/dev/absolute/WheelMath.java checks/RitualAltarCheck.java
+          java -cp "$RUNNER_TEMP/altar-check" RitualAltarCheck
+          javac -d "$RUNNER_TEMP/mimic-body-hotfix" src/main/java/dev/absolute/MimicMotionMath.java src/main/java/dev/absolute/WheelMath.java src/main/java/dev/absolute/SpellCatalog.java checks/MimicAndBodyHotfixCheck.java
+          java -cp "$RUNNER_TEMP/mimic-body-hotfix" MimicAndBodyHotfixCheck
+          mkdir -p "$RUNNER_TEMP/soul-store-check"
+          javac -d "$RUNNER_TEMP/soul-store-check" src/main/java/dev/anima/SoulStoreFiles.java checks/SoulStoreMigrationCheck.java
+          java -cp "$RUNNER_TEMP/soul-store-check" SoulStoreMigrationCheck
+          javac -d "$RUNNER_TEMP/clone-zone-wheel" src/main/java/dev/arcaneprison/CloneZoneMath.java src/main/java/dev/absolute/SpellCatalog.java src/main/java/dev/absolute/WheelMath.java src/main/java/dev/absolute/QuickSlotMath.java checks/CloneZoneWheelCheck.java
+          java -cp "$RUNNER_TEMP/clone-zone-wheel" CloneZoneWheelCheck
+          javac -d "$RUNNER_TEMP/clone-flight" src/main/java/dev/arcaneprison/CloneZoneMath.java checks/CloneFlightCheck.java
+          java -cp "$RUNNER_TEMP/clone-flight" CloneFlightCheck
+          python3 checks/verify-clone-routes.py
+          javac -d "$RUNNER_TEMP/clone-targets" src/main/java/dev/arcaneprison/CloneZoneMath.java checks/CloneTargetCheck.java
+          java -cp "$RUNNER_TEMP/clone-targets" CloneTargetCheck
+          python3 checks/verify-clone-targets.py
+          javac -d "$RUNNER_TEMP/clone-overhaul" src/main/java/dev/arcaneprison/CloneOperationMath.java checks/CloneOperationCheck.java
+          java -cp "$RUNNER_TEMP/clone-overhaul" CloneOperationCheck
+          python3 checks/verify-viltrumite-api.py libs/viltrumitecore-1.12.5-neoforge-1.21.1.jar libs/viltrumiteflight-1.7.0-neoforge-1.21.1.jar
+          python3 checks/verify-clone-overhaul.py
+          javac -d "$RUNNER_TEMP/wheel-profile" src/main/java/dev/absolute/SpellCatalog.java src/main/java/dev/absolute/WheelMath.java src/main/java/dev/absolute/WheelProfileMath.java checks/WheelProfileCheck.java
+          java -cp "$RUNNER_TEMP/wheel-profile" WheelProfileCheck
+          python3 checks/verify-customization.py
+          javac -d "$RUNNER_TEMP/legion-progress" src/main/java/dev/arcaneprison/LegionProgressMath.java checks/LegionProgressCheck.java
+          java -cp "$RUNNER_TEMP/legion-progress" LegionProgressCheck
+          javac -d "$RUNNER_TEMP/legion-persistence" src/main/java/dev/arcaneprison/LegionProgressMath.java src/main/java/dev/arcaneprison/LegionHudMath.java checks/LegionPersistenceCheck.java
+          java -cp "$RUNNER_TEMP/legion-persistence" LegionPersistenceCheck
+          python3 checks/verify-legion-persistence.py
+          javac -d "$RUNNER_TEMP/final-foundation" src/main/java/dev/anima/PowerRoutes.java src/main/java/dev/absolute/RitualWords.java src/main/java/dev/absolute/SpellCatalog.java src/main/java/dev/absolute/WheelMath.java src/main/java/dev/chronos/CycleMath.java src/main/java/dev/minima/LargeBlueprintMath.java src/main/java/dev/arcaneprison/FollowLayout.java src/main/java/dev/arcaneprison/rts/ImperialMath.java checks/FinalFoundationCheck.java
+          java -cp "$RUNNER_TEMP/final-foundation" dev.anima.FinalFoundationCheck
+          python3 checks/verify-final-foundation.py
+          javac -d "$RUNNER_TEMP/transcendence" src/main/java/dev/absolute/TranscendenceMath.java src/main/java/dev/absolute/SpellCatalog.java src/main/java/dev/absolute/WheelMath.java src/main/java/dev/minima/CreatorSize.java src/main/java/dev/aquarium/GlobeWidePreview.java checks/TranscendenceCheck.java
+          java -cp "$RUNNER_TEMP/transcendence" dev.absolute.TranscendenceCheck
+          python3 checks/verify-transcendence.py
+          javac -d "$RUNNER_TEMP/life-check" src/main/java/dev/anima/LifeBlueprint.java src/main/java/dev/anima/LifeMesh.java src/main/java/dev/anima/PowerRoutes.java checks/LifeBlueprintCheck.java
+          java -cp "$RUNNER_TEMP/life-check" dev.anima.LifeBlueprintCheck
+          python3 checks/verify-origin-life.py
+          javac -d "$RUNNER_TEMP/origin-worlds-check" src/main/java/dev/nexus/OriginWorldDesign.java src/main/java/dev/nexus/OriginWorldFeatures.java src/main/java/dev/nexus/NativeWorldSpec.java src/main/java/dev/nexus/NativeWorldTrash.java checks/OriginWorldCheck.java
+          java -cp "$RUNNER_TEMP/origin-worlds-check" dev.nexus.OriginWorldCheck
+          python3 checks/verify-origin-worlds.py
+          python3 checks/verify-creation-stability.py
+          bash ./gradlew build --no-daemon --console=plain 2>&1 | tee "$RUNNER_TEMP/divine-build.log"
+          python3 checks/verify-portal-packaging.py build/libs/DivineArtifacts-neoforge-1.21.1-5.3.21.2-creation-stability-alpha.jar
+          python3 checks/verify-viltrumite-packaging.py build/libs/DivineArtifacts-neoforge-1.21.1-5.3.21.2-creation-stability-alpha.jar
+          python3 checks/verify-rts-icons.py build/libs/DivineArtifacts-neoforge-1.21.1-5.3.21.2-creation-stability-alpha.jar
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          cp build/libs/DivineArtifacts-neoforge-1.21.1-5.3.21.2-creation-stability-alpha.jar "$GITHUB_WORKSPACE/dist/"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: DivineArtifacts-5.3.21.2-creation-stability-build-log
+          path: ${{ runner.temp }}/divine-build.log
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v6
+        with:
+          name: DivineArtifacts-5.3.21.2-creation-stability-JAR
+          path: dist/*.jar
+          if-no-files-found: error

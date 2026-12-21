@@ -1,4 +1,4 @@
-name: Build Divine Artifacts 5.3.21.2.4 Hand of God
+name: Build Divine Artifacts 5.3.21.2.4 Hand of God (source loader hotfix)
 on: [push, workflow_dispatch]
 permissions:
   contents: read
@@ -16,34 +16,88 @@ jobs:
       - name: Find source and build
         shell: bash
         run: |
-          set -euo pipefail
-          if [[ -f ETERNAL-UNIVERSES-5.3.12.md && -f gradlew && -f build.gradle && -f src/main/java/dev/anima/SoulNexusEntity.java ]] && grep -q "MODE_AIR_CHARGE" src/main/java/dev/oblivion/ApocalypseMath.java && grep -q "5.3.21.2.4-hog-integration-alpha" build.gradle && [[ -f src/main/java/dev/nexus/OriginChunkGenerator.java ]]; then
-            project="$PWD"
-          elif [[ -f DivineArtifacts/ETERNAL-UNIVERSES-5.3.12.md && -f DivineArtifacts/gradlew && -f DivineArtifacts/build.gradle && -f DivineArtifacts/src/main/java/dev/anima/SoulNexusEntity.java ]] && grep -q "MODE_AIR_CHARGE" DivineArtifacts/src/main/java/dev/oblivion/ApocalypseMath.java && grep -q "5.3.21.2.4-hog-integration-alpha" DivineArtifacts/build.gradle && [[ -f DivineArtifacts/src/main/java/dev/nexus/OriginChunkGenerator.java ]]; then
-            project="$PWD/DivineArtifacts"
-          else
-            archive=""
-            while IFS= read -r -d '' candidate; do
-              if unzip -tq "$candidate" >/dev/null 2>&1; then
-                archive="$candidate"
-                break
-              fi
-              echo "::warning::Invalid ZIP: $candidate"
-              if head -c 128 "$candidate" | grep -aq '^version https://git-lfs.github.com/spec/v1'; then
-                echo '::warning::Git LFS pointer detected; fetch the actual archive.'
-              fi
-            done < <(find . -type f \( -iname 'DivineArtifacts-5.3.21.2.4-hog-integration-alpha-source.zip' \) -print0)
-            if [[ -z "$archive" ]]; then
-              echo '::error::No valid Divine Artifacts 5.3.21.2.4 Hand of God source ZIP found. Upload the complete source archive.'
-              exit 1
-            fi
-            echo "Using source archive: $archive"
-            mkdir -p "$RUNNER_TEMP/divine-source"
-            unzip -q "$archive" -d "$RUNNER_TEMP/divine-source"
-            project="$RUNNER_TEMP/divine-source/DivineArtifacts"
-          fi
+          set -Eeuo pipefail
+          trap 'rc=$?; echo "::error::Build failed at line ${LINENO} (exit $rc): ${BASH_COMMAND}"; exit "$rc"' ERR
+          echo "Locating Divine Artifacts 5.3.21.2.4 source..."
+          project="$(python3 - "$PWD" "$RUNNER_TEMP" <<'PYTHON'
+          from pathlib import Path, PurePosixPath
+          import hashlib
+          import sys
+          import tempfile
+          import zipfile
+          
+          repo, temp = map(Path, sys.argv[1:])
+          version = "5.3.21.2.4-hog-integration-alpha"
+          archive_name = f"DivineArtifacts-{version}-source-hotfix.zip"
+          original_name = f"DivineArtifacts-{version}-source.zip"
+          required = (
+              "gradlew", "build.gradle", "gradle/wrapper/gradle-wrapper.jar",
+              "src/main/java/dev/anima/SoulNexusEntity.java",
+              "src/main/java/dev/nexus/OriginChunkGenerator.java",
+              "src/main/java/dev/oblivion/ApocalypseMath.java",
+              "checks/DivineMiningCheck.java", "checks/verify-hog-integration.py",
+          )
+          
+          def log(message):
+              print(message, file=sys.stderr, flush=True)
+          
+          def valid(root):
+              missing = [name for name in required if not (root / name).is_file()]
+              if missing:
+                  log(f"Rejected {root}: missing {', '.join(missing)}")
+                  return False
+              if version not in (root / "build.gradle").read_text(encoding="utf-8"):
+                  log(f"Rejected {root}: incorrect build.gradle version")
+                  return False
+              if "MODE_AIR_CHARGE" not in (root / "src/main/java/dev/oblivion/ApocalypseMath.java").read_text(encoding="utf-8"):
+                  log(f"Rejected {root}: missing Hand of God integration")
+                  return False
+              return True
+          
+          try:
+              for root in (repo, repo / "DivineArtifacts"):
+                  if (root / "build.gradle").is_file() and valid(root):
+                      print(root.resolve())
+                      sys.exit(0)
+              archives = sorted((p for p in repo.rglob("*") if p.is_file() and p.name.lower() in (archive_name.lower(), original_name.lower()) and ".git" not in p.relative_to(repo).parts), key=lambda p: (p.name.lower() != archive_name.lower(), str(p)))
+              for archive in archives:
+                  log(f"Using source archive: {archive}")
+                  log(f"Archive bytes: {archive.stat().st_size}; SHA256: {hashlib.sha256(archive.read_bytes()).hexdigest()}")
+                  if not zipfile.is_zipfile(archive):
+                      log("::warning::Not a ZIP (possibly an unresolved Git LFS pointer).")
+                      continue
+                  destination = Path(tempfile.mkdtemp(prefix="divine-source-", dir=temp))
+                  try:
+                      with zipfile.ZipFile(archive) as z:
+                          for entry in z.infolist():
+                              path = PurePosixPath(entry.filename)
+                              if path.is_absolute() or ".." in path.parts or "\\" in entry.filename:
+                                  raise ValueError(f"Unsafe ZIP member: {entry.filename}")
+                          bad = z.testzip()
+                          if bad is not None:
+                              raise ValueError(f"CRC error in {bad}")
+                          z.extractall(destination)
+                      log(f"Archive extracted successfully to {destination}")
+                  except (OSError, ValueError, RuntimeError, zipfile.BadZipFile) as exc:
+                      log(f"::warning::Could not extract archive: {exc}")
+                      continue
+                  roots = sorted({p.parent for p in destination.rglob("build.gradle")}, key=lambda p: (len(p.parts), str(p)))
+                  for root in roots:
+                      if valid(root):
+                          print(root.resolve())
+                          sys.exit(0)
+                  log("::warning::No matching project root found inside this archive.")
+              log(f"::error::No complete {version} source found. Upload {archive_name}.")
+              sys.exit(1)
+          except Exception as exc:
+              log(f"::error::Source discovery failed: {type(exc).__name__}: {exc}")
+              raise
+          PYTHON
+          )"
           cd "$project"
-          test -f ETERNAL-UNIVERSES-5.3.12.md
+          echo "Project root: $PWD"
+          echo "Running preflight checks..."
+          java -version
           javac -d "$RUNNER_TEMP/mining-check" src/main/java/dev/anima/MiningMath.java src/main/java/dev/anima/EnergyMath.java checks/DivineMiningCheck.java
           java -cp "$RUNNER_TEMP/mining-check" dev.anima.DivineMiningCheck
           python3 checks/check-shadow-screen-backgrounds.py
@@ -176,6 +230,7 @@ jobs:
           python3 checks/verify-creator-armor.py
           python3 checks/verify-vanilla-villages.py
           python3 checks/verify-hog-integration.py
+          echo "Preflight checks passed; starting NeoForge/Gradle build..."
           bash ./gradlew build --no-daemon --console=plain 2>&1 | tee "$RUNNER_TEMP/divine-build.log"
           python3 checks/verify-portal-packaging.py build/libs/DivineArtifacts-neoforge-1.21.1-5.3.21.2.4-hog-integration-alpha.jar
           python3 checks/verify-viltrumite-packaging.py build/libs/DivineArtifacts-neoforge-1.21.1-5.3.21.2.4-hog-integration-alpha.jar
